@@ -475,35 +475,68 @@ export async function handleMcpHttpRequest(
     }
   }
 
-  // Normalize Accept header on POST so strict MCP SDK checks don't reject minimal curl/test clients
+  // Parse JSON body up front and normalize Accept header so serverless runtimes
+  // and minimal MCP clients work reliably across Next.js / Vercel.
   let normalizedReq = req;
+  let parsedBody: unknown = undefined;
   if (req.method === "POST") {
+    try {
+      parsedBody = await req.json();
+    } catch {
+      return withCors(
+        Response.json(
+          {
+            jsonrpc: "2.0",
+            error: { code: -32700, message: "Parse error: Invalid JSON body" },
+            id: null,
+          },
+          { status: 400 }
+        )
+      );
+    }
+
     const accept = req.headers.get("accept") || "";
     if (!accept.includes("application/json") || !accept.includes("text/event-stream")) {
       const nextHeaders = new Headers(req.headers);
       nextHeaders.set("accept", "application/json, text/event-stream");
-      const rawBody = await req.arrayBuffer();
       normalizedReq = new Request(req.url, {
         method: req.method,
         headers: nextHeaders,
-        body: rawBody,
       });
     }
   }
 
-  const baseUrl = await getBaseUrlFromHeaders(req);
-  const server = buildMcpServer(user, baseUrl);
-  const transport = new WebStandardStreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,
-    enableJsonResponse: true,
-  });
-
-  await server.connect(transport);
-
   try {
-    const response = await transport.handleRequest(normalizedReq);
-    return withCors(response);
-  } finally {
-    await server.close().catch(() => {});
+    const baseUrl = await getBaseUrlFromHeaders(req);
+    const server = buildMcpServer(user, baseUrl);
+    const transport = new WebStandardStreamableHTTPServerTransport({
+      sessionIdGenerator: undefined,
+      enableJsonResponse: true,
+    });
+
+    await server.connect(transport);
+
+    try {
+      const response = await transport.handleRequest(
+        normalizedReq,
+        parsedBody !== undefined ? { parsedBody } : undefined
+      );
+      return withCors(response);
+    } finally {
+      await server.close().catch(() => {});
+    }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Internal MCP server error";
+    console.error("MCP handler error:", err);
+    return withCors(
+      Response.json(
+        {
+          jsonrpc: "2.0",
+          error: { code: -32603, message },
+          id: null,
+        },
+        { status: 500 }
+      )
+    );
   }
 }
