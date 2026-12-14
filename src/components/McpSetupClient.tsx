@@ -32,7 +32,11 @@ export function McpSetupClient({
   const [testOutput, setTestOutput] = useState<string | null>(null);
 
   const origin =
-    typeof window !== "undefined" ? window.location.origin : initialBaseUrl;
+    initialBaseUrl && !initialBaseUrl.includes("localhost") && !initialBaseUrl.includes("127.0.0.1")
+      ? initialBaseUrl
+      : typeof window !== "undefined"
+      ? window.location.origin
+      : initialBaseUrl;
   const mcpUrl = `${origin}/api/mcp/${mcpToken}`;
 
   const desktopConfigJson = JSON.stringify(
