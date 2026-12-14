@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { FileCheck2, LayoutDashboard, LogOut, Plug, ShieldCheck } from "lucide-react";
+import { FileCheck2, Globe, LayoutDashboard, LogOut, Plug, ShieldCheck } from "lucide-react";
 import type { UserSession } from "@/lib/types";
 
 export function Navbar({ user }: { user: UserSession }) {
@@ -61,6 +61,13 @@ export function Navbar({ user }: { user: UserSession }) {
             >
               <Plug className="h-4 w-4" />
               Connect Claude (MCP)
+            </Link>
+            <Link
+              href="/rooms"
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+            >
+              <Globe className="h-4 w-4" />
+              Client Rooms
             </Link>
           </nav>
         </div>

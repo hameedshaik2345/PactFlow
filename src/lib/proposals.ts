@@ -162,6 +162,19 @@ export async function listProposalsForUser(userId: string): Promise<Proposal[]> 
   return res.rows.map((r) => rowToProposal(r as unknown as Record<string, unknown>));
 }
 
+export async function listPublicLiveProposals(): Promise<Proposal[]> {
+  const db = await ensureDbReady();
+  const res = await db.execute({
+    sql: `SELECT p.*, u.workspace_name, u.workspace_tagline
+          FROM proposals p
+          JOIN users u ON p.user_id = u.id
+          WHERE p.status IN ('published', 'accepted')
+          ORDER BY CASE WHEN p.status = 'published' THEN 0 ELSE 1 END, p.updated_at DESC`,
+    args: [],
+  });
+  return res.rows.map((r) => rowToProposal(r as unknown as Record<string, unknown>));
+}
+
 export async function getProposalByIdForUser(
   proposalId: string,
   userId: string

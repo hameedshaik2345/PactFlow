@@ -13,12 +13,18 @@ import {
 } from "lucide-react";
 import { DEMO_CREDENTIALS, ensureDbReady } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { listPublicLiveProposals } from "@/lib/proposals";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   await ensureDbReady();
-  const user = await getCurrentUser();
+  const [user, liveRooms] = await Promise.all([
+    getCurrentUser(),
+    listPublicLiveProposals(),
+  ]);
+  const latestRoom = liveRooms[0];
+  const latestRoomHref = latestRoom ? `/p/${latestRoom.slug}` : "/rooms";
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
@@ -38,11 +44,11 @@ export default async function HomePage() {
 
           <div className="flex items-center gap-3">
             <Link
-              href="/p/horizon-pay-checkout-sprint"
+              href="/rooms"
               className="hidden sm:inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
             >
               <Globe className="h-4 w-4 text-indigo-600" />
-              Sample Client Room
+              Client Deal Rooms ({liveRooms.length})
             </Link>
             {user ? (
               <Link
@@ -106,12 +112,20 @@ export default async function HomePage() {
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
-                  href="/p/horizon-pay-checkout-sprint"
+                  href="/rooms"
                   className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3.5 text-sm font-semibold text-slate-800 shadow-sm hover:bg-slate-50 transition-all"
                 >
                   <Globe className="h-4 w-4 text-indigo-600" />
-                  View Live Client Deal Room
+                  Browse Live Client Rooms ({liveRooms.length})
                 </Link>
+                {latestRoom && (
+                  <Link
+                    href={latestRoomHref}
+                    className="inline-flex items-center gap-1.5 rounded-xl px-4 py-3.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 transition-colors"
+                  >
+                    Latest: {latestRoom.clientCompany} →
+                  </Link>
+                )}
               </div>
 
               {/* Evaluator Test Credentials Callout */}
